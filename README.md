@@ -49,6 +49,27 @@ TaskFlow is a production-ready todo management app built with Flutter, demonstra
 - 📦 **Pagination Support** - API pagination implementation
 - 🎯 **Type Safety** - Full null safety with Dart
 
-## 🏗️ Architecture
+## Quick Commands
+- Install deps → `flutter pub get`
+- Generate Hive adapters → `flutter packages pub run build_runner build`
+- Run app → `flutter run`
+- Run tests → `flutter test`
 
-### Project Structure
+## Screenshots
+![Screenshot 1](docs/img1.jpg)
+![Screenshot 2](docs/img2.jpg)
+![Screenshot 3](docs/img3.jpg)
+![Screenshot 4](docs/img4.jpg)
+![Screenshot 5](docs/img5.jpg)
+![Screenshot 6](docs/img6.jpg)
+![Screenshot 7](docs/img7.jpg)
+![Screenshot 8](docs/img8.jpg)
+![Screenshot 9](docs/img9.jpg)
+![Screenshot 10](docs/img10.jpg)
+
+## 🎥 Demo
+[Watch Demo Video](docs/demo_video.gif)
+
+## 📦 Download APK
+[⬇️ Download APK](docs/app-release.apk)
+```
