@@ -203,7 +203,7 @@ class _DialogActions extends StatelessWidget {
           child: ElevatedButton(
             onPressed: onSubmit,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.accent,
               foregroundColor: AppColors.onPrimary,
               padding: const EdgeInsets.symmetric(
                 vertical: AppConstants.paddingMedium,

@@ -24,10 +24,10 @@ class TodoStatsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(
-        AppConstants.paddingLarge,
-        AppConstants.paddingMedium,
+        AppConstants.paddingXSmall,
         AppConstants.paddingLarge,
         AppConstants.paddingXSmall,
+        AppConstants.paddingLarge,
       ),
       padding: const EdgeInsets.all(AppConstants.paddingXLarge),
       decoration: BoxDecoration(
@@ -219,7 +219,7 @@ class _StatChip extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: AppConstants.iconSizeStandard),
             const SizedBox(width: AppConstants.paddingSmall),
-            _StatChipText(label: label, count: count),
+            Flexible(child: _StatChipText(label: label, count: count)),
           ],
         ),
       ),
