@@ -306,6 +306,8 @@ class AppStrings {
       'Request timeout. The server took too long to respond.';
   static const String unknownErrorMessage = 'An unknown error occurred';
   static const String parsingErrorMessage = 'Failed to parse server response';
+  static const String todoNotFound = 'Todo not found';
+  static const String somethingWentWrong = 'Something went wrong';
 
   /// ============ Additional Log Strings ============
 

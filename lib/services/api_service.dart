@@ -76,13 +76,7 @@ class TodoApiService {
         final List<dynamic> data = json.decode(response.body);
         final todos = data.map((json) => Todo.fromJson(json)).toList();
 
-        final limitedTodos = todos.take(20).toList();
-
-        LogService.info(
-          '${AppStrings.successfullyFetchedTodos} - ${AppStrings.totalLabel}${AppStrings.colonFormat}${limitedTodos.length}',
-          tag: _tag,
-        );
-        return limitedTodos;
+        return todos;
       } else if (response.statusCode == 404) {
         LogService.warning(AppStrings.noTodosFound, tag: _tag);
         return [];
@@ -179,14 +173,6 @@ class TodoApiService {
       );
 
       if (todo.id > 200) {
-        LogService.debug(
-          'Skipping API update for locally created todo - id: ${todo.id}',
-          tag: _tag,
-        );
-        LogService.info(
-          'Todo updated locally - id: ${todo.id}',
-          tag: _tag,
-        );
         return todo;
       }
 
@@ -250,14 +236,6 @@ class TodoApiService {
       );
 
       if (id > 200) {
-        LogService.debug(
-          'Skipping API delete for locally created todo - id: $id',
-          tag: _tag,
-        );
-        LogService.info(
-          'Todo deleted locally - id: $id',
-          tag: _tag,
-        );
         return;
       }
 
@@ -282,9 +260,8 @@ class TodoApiService {
           tag: _tag,
         );
       } else if (response.statusCode == 404) {
-        LogService.warning('Todo not found for deletion', tag: _tag);
         throw ApiException(
-          'Todo not found',
+          AppStrings.todoNotFound,
           statusCode: response.statusCode,
         );
       } else {
@@ -322,7 +299,7 @@ class TodoApiService {
         response = await request().timeout(_timeout);
 
         if (response.statusCode >= 500) {
-          throw HttpException('Server error: ${response.statusCode}');
+          throw HttpException('${AppStrings.serverErrorMessage}: ${response.statusCode}');
         }
 
         return response;
@@ -359,7 +336,7 @@ class TodoApiService {
     }
 
     LogService.error(
-      'Max retries ($maxRetries) exceeded',
+      AppStrings.maxRetriesExceeded,
       tag: _tag,
       exception: lastException,
     );

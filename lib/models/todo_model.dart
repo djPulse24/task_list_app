@@ -59,6 +59,9 @@ class Todo extends Equatable {
       userId: json['userId'] as int,
       title: json['title'] as String,
       completed: json['completed'] as bool? ?? false,
+      isLocalOnly: json['isLocalOnly'] as bool? ?? false,
+      isPendingSync: json['isPendingSync'] as bool? ?? false,
+      localUuid: json['localUuid'] as String?,
     );
   }
 
@@ -68,6 +71,9 @@ class Todo extends Equatable {
       'userId': userId,
       'title': title,
       'completed': completed,
+      'isLocalOnly': isLocalOnly,
+      'isPendingSync': isPendingSync,
+      'localUuid': localUuid,
     };
   }
 

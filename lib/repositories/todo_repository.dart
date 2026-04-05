@@ -39,20 +39,8 @@ class TodoRepository {
           page: page,
           pageSize: pageSize,
         );
-
         await _cacheService.saveTodos(apiTodos);
-
-        final cachedTodos = _cacheService.getCachedTodos();
-        final localOnly = cachedTodos.where((t) => t.isLocalOnly).toList();
-
-        final combinedTodos = [...cachedTodos, ...localOnly];
-
-        LogService.info(
-          '${AppStrings.successfullyFetchedTodosRepo}${AppStrings.colonFormat}${combinedTodos.length}',
-          tag: _tag,
-        );
-
-        return combinedTodos;
+        return _cacheService.getCachedTodos();
       } catch (e) {
         LogService.warning(
           AppStrings.apiCallFailedFallingBack,
@@ -79,12 +67,11 @@ class TodoRepository {
   }) async {
     final connected = await _connectivityService.isConnected;
 
-    LogService.info(
-      '${AppStrings.addingTodo} - ${AppStrings.titleKey}${AppStrings.colonFormat}$title',
-      tag: _tag,
+    final optimisticTodo = Todo.local(
+      title: title,
+      userId: userId,
     );
 
-    final optimisticTodo = Todo.local(title: title, userId: userId);
     await _cacheService.saveTodo(optimisticTodo);
 
     if (connected) {
@@ -94,21 +81,19 @@ class TodoRepository {
           userId: userId,
         );
 
-        await _cacheService.deleteTodoLocal(0, uuid: optimisticTodo.localUuid);
-        await _cacheService.saveTodo(serverTodo);
-
-        LogService.info(
-          '${AppStrings.todoCreatedOnServerRepo} - ${AppStrings.id}${AppStrings.colonFormat}${serverTodo.id}',
-          tag: _tag,
+        await _cacheService.deleteTodoLocal(
+          optimisticTodo.id,
+          uuid: optimisticTodo.localUuid,
         );
 
-        return serverTodo;
+        final updated = serverTodo.copyWith(
+          localUuid: optimisticTodo.localUuid,
+        );
+
+        await _cacheService.saveTodo(updated);
+
+        return updated;
       } catch (e) {
-        LogService.warning(
-          AppStrings.failedToCreateOnServerQueuing,
-          tag: _tag,
-        );
-
         await _cacheService.addPendingOperation({
           'type': 'create',
           'uuid': optimisticTodo.localUuid,
@@ -126,11 +111,6 @@ class TodoRepository {
       'title': title,
       'userId': userId,
     });
-
-    LogService.info(
-      AppStrings.todoAddedLocallyRepo,
-      tag: _tag,
-    );
 
     return optimisticTodo;
   }
@@ -194,39 +174,23 @@ class TodoRepository {
   }
 
   Future<void> deleteTodo(Todo todo) async {
-    await _cacheService.deleteTodoLocal(todo.id, uuid: todo.localUuid);
+    if (todo.localUuid == null) {
+      LogService.error(AppStrings.somethingWentWrong);
+      return;
+    }
 
-    LogService.debug(
-      '${AppStrings.optimisticDeleteCache} - ${AppStrings.id}${AppStrings.colonFormat}${todo.id}',
-      tag: _tag,
+    await _cacheService.deleteTodoLocal(
+      todo.id,
+      uuid: todo.localUuid,
     );
 
     final connected = await _connectivityService.isConnected;
 
-    if (todo.id > 200) {
-      LogService.info(
-        '${AppStrings.todoDeletedLocallyOnly} - ${AppStrings.id}${AppStrings.colonFormat}${todo.id}',
-        tag: _tag,
-      );
-      return;
-    }
-
     if (connected && !todo.isLocalOnly) {
       try {
         await _apiService.deleteTodo(todo.id);
-
-        LogService.info(
-          AppStrings.todoDeletedOnServerRepo,
-          tag: _tag,
-        );
-      } catch (e) {
+      } catch (_) {
         await _cacheService.saveTodo(todo);
-
-        LogService.warning(
-          AppStrings.failedToDeleteOnServerRestoring,
-          tag: _tag,
-          exception: e,
-        );
       }
     } else {
       await _cacheService.addPendingOperation({
@@ -234,11 +198,6 @@ class TodoRepository {
         'id': todo.id,
         'uuid': todo.localUuid,
       });
-
-      LogService.info(
-        AppStrings.todoDeletionQueuedForSyncRepo,
-        tag: _tag,
-      );
     }
   }
 
@@ -285,11 +244,17 @@ class TodoRepository {
             );
 
             final uuid = op['uuid'];
+
             if (uuid != null) {
               await _cacheService.deleteTodoLocal(0, uuid: uuid);
             }
 
-            await _cacheService.saveTodo(serverTodo);
+            final updated = serverTodo.copyWith(
+              localUuid: uuid,
+              isLocalOnly: false,
+            );
+
+            await _cacheService.saveTodo(updated);
 
             LogService.info(
               '${AppStrings.syncedCreateOp} - ${AppStrings.serverIdLabel}${AppStrings.colonFormat}${serverTodo.id}',
@@ -299,7 +264,7 @@ class TodoRepository {
 
           case 'update':
             final cached =
-            _cacheService.getCachedTodo(op['id'], uuid: op['uuid']);
+                _cacheService.getCachedTodo(op['id'], uuid: op['uuid']);
 
             if (cached != null) {
               await _apiService.updateTodo(

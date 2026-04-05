@@ -107,7 +107,6 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
           todos: currentState.todos,
           isOnline: isOnline,
         ));
-        // Revert to loaded state after showing error
         await Future.delayed(const Duration(seconds: 3));
         emit(currentState.copyWith(isOnline: isOnline));
       }
@@ -158,11 +157,14 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
       tag: _tag,
     );
 
-    // Optimistic update
     final updatedTodos = currentState.todos.map((t) {
-      return t.id == event.todo.id
+      return (event.todo.localUuid != null && t.localUuid != null)
+          ? (t.localUuid == event.todo.localUuid
           ? t.copyWith(completed: !t.completed)
-          : t;
+          : t)
+          : (t.id == event.todo.id
+          ? t.copyWith(completed: !t.completed)
+          : t);
     }).toList();
     final filtered = _filterTodos(updatedTodos, currentState.searchQuery);
     emit(currentState.copyWith(todos: updatedTodos, filteredTodos: filtered));
@@ -176,7 +178,6 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     } catch (e) {
       LogService.warning(AppStrings.failedToToggleTodoReverting,
           tag: _tag, exception: e);
-      // Revert optimistic update
       final reverted = currentState.todos;
       emit(TodoOperationFailure(
         message: AppStrings.failedToUpdateTaskMessage,
@@ -198,9 +199,12 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
       tag: _tag,
     );
 
-    // Optimistic delete
-    final updatedTodos =
-    currentState.todos.where((t) => t.id != event.todo.id).toList();
+    final updatedTodos = currentState.todos.where((t) {
+      if (event.todo.localUuid != null && t.localUuid != null) {
+        return t.localUuid != event.todo.localUuid;
+      }
+      return t.id != event.todo.id;
+    }).toList();
     final filtered = _filterTodos(updatedTodos, currentState.searchQuery);
     emit(currentState.copyWith(todos: updatedTodos, filteredTodos: filtered));
 
@@ -213,7 +217,6 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     } catch (e) {
       LogService.warning(AppStrings.failedToDeleteTodoReverting,
           tag: _tag, exception: e);
-      // Revert
       emit(TodoOperationFailure(
         message: AppStrings.failedToDeleteTaskMessage,
         todos: currentState.todos,
